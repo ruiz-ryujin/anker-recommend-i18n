@@ -18,10 +18,10 @@ const SCROLL_KEY = 'navi:list-scroll';
  * 絞り込み・並び・検索語は URL に持つ（詳細から「戻る」で同じ一覧・同じ位置に戻る）。
  */
 export function ProductList({ data, initial }: { data: Catalog; initial: ListState }) {
-  const { pack: { t, tx, lang } } = useI18n();
+  const { pack: { t, tx, pn, lang } } = useI18n();
   const [st, setSt] = useState<ListState>(initial);
   // 日本語以外の表示では、表示中の言語の説明・カテゴリ名でも探せる（日本語でも引き続き探せる）
-  const extra = useMemo<ExtraHay | undefined>(() => (lang === 'ja' ? undefined : (p, c) => `${tx(p.short)} ${c ? tx(c.name) : ''}`), [lang, tx]);
+  const extra = useMemo<ExtraHay | undefined>(() => (lang === 'ja' ? undefined : (p, c) => `${pn(p.name)} ${tx(p.short)} ${c ? tx(c.name) : ''}`), [lang, tx, pn]);
   const items = useMemo(() => filterSort(data, st, extra), [data, st, extra]);
   const groups = useMemo(() => groupList(data, st, items), [data, st, items]);
   const counts = useMemo(() => countByCat(data, st.q, extra), [data, st.q, extra]);
@@ -60,7 +60,7 @@ export function ProductList({ data, initial }: { data: Catalog; initial: ListSta
       <a className={s.row} href={href({ name: 'item', id: p.id, list: st })} onClick={remember}>
         <ProductPhoto src={p.img ?? undefined} alt="" size="sm" />
         <span className={s.body}>
-          <span className={s.name}>{p.name}</span>
+          <span className={s.name}>{pn(p.name)}</span>
           <span className={s.short}>{tx(p.short)}</span>
           <span className={s.tags}>
             {!grouped && !st.cat && <span className={s.cat}>{tx(catById.get(p.cat)?.name)}</span>}

@@ -117,20 +117,20 @@ function PickCard({ pick, rank, relaxed, byId, checked, selected, onToggle, onDe
   pick: Pick; rank: number; relaxed: boolean; byId: Map<string, Product>; checked: string;
   selected: boolean; onToggle: () => void; onDetail: () => void; hero?: boolean;
 }) {
-  const { pack: { t, tx } } = usePack();
+  const { pack: { t, tx, pn } } = usePack();
   const { p } = pick;
   const addons = p.addons.map((id) => byId.get(id)).filter((x): x is Product => !!x);
   const label = relaxed ? (rank === 1 ? t.rankClosest : t.rankN(rank)) : rank === 1 ? t.rankBest : t.rankN(rank);
   return (
-    <article className={[s.card, hero ? s.hero : s.compact].join(' ')} aria-label={`${label}${t.colon}${p.name}`}>
+    <article className={[s.card, hero ? s.hero : s.compact].join(' ')} aria-label={`${label}${t.colon}${pn(p.name)}`}>
       <div className={s.cardHead}>
         <span className={[s.rank, rank === 1 && !relaxed ? s.rank1 : ''].join(' ')}>{label}</span>
         {pick.overBudget > 0 && <span className={s.over}><Wallet aria-hidden="true" />{t.overBudget(yen(pick.overBudget))}</span>}
       </div>
       <div className={s.main}>
-        <ProductPhoto src={p.img ?? undefined} alt={p.name} size={hero ? "lg" : "md"} priority />
+        <ProductPhoto src={p.img ?? undefined} alt={pn(p.name)} size={hero ? "lg" : "md"} priority />
         <div className={s.info}>
-          <h3 className={s.name}>{p.name}</h3>
+          <h3 className={s.name}>{pn(p.name)}</h3>
           <p className={s.short}>{tx(p.short)}</p>
           <Price p={p} size={hero ? 'lg' : 'md'} showVariants={hero} />
           <Badges p={p} checked={checked} />
@@ -152,7 +152,7 @@ function PickCard({ pick, rank, relaxed, byId, checked, selected, onToggle, onDe
         </div>
       )}
       {addons.length > 0 && (
-        <p className={s.addons}>{t.addons}{addons.map((a) => a.name + t.paren(a.priceMax > a.price ? `${t.fromPrefix}${yen(a.price)}${t.fromMark}` : yen(a.price))).join(t.addonSep)}</p>
+        <p className={s.addons}>{t.addons}{addons.map((a) => pn(a.name) + t.paren(a.priceMax > a.price ? `${t.fromPrefix}${yen(a.price)}${t.fromMark}` : yen(a.price))).join(t.addonSep)}</p>
       )}
       <div className={s.actions}>
         <label className={s.pickBox}>

@@ -32,5 +32,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   else {
     for (const [g, v] of Object.entries(report)) console.log(`${g.padEnd(11)} ${v.length}`);
     console.log(`conflicts   ${conflicts.length}`, conflicts.slice(0, 5));
+    // 商品名：日本語（ASCII以外）が入る名前で、names.json に英語名が無いもの
+    const nf = new URL(`../src/i18n/${lang}/names.json`, import.meta.url);
+    const names: Dict = existsSync(nf) ? JSON.parse(readFileSync(nf, 'utf8')) : {};
+    const cat = JSON.parse(readFileSync(new URL('../public/data/catalog.json', import.meta.url), 'utf8')) as { products: { name: string }[] };
+    const noName = cat.products.map((p) => p.name).filter((n) => /[^\x00-\x7f]/.test(n) && !names[n]);
+    console.log(`names       ${noName.length}`, noName.slice(0, 5));
   }
 }

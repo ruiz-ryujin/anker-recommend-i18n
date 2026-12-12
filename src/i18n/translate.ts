@@ -36,3 +36,8 @@ export function mergeDicts(files: Dict[], conflicts?: string[]): Dict {
   }
   return out;
 }
+
+/** 商品名：辞書にある名前だけ置き換える（無ければ元の名前のまま。日本語が入らない名前は辞書に載せない） */
+export function makeNameTx(names: Dict): Tx {
+  return (s) => (s ? names[s] ?? s : s ?? '');
+}

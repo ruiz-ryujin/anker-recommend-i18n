@@ -55,13 +55,63 @@ describe('英語：お客さんの目に入る文がすべて訳されている'
     mergeDicts(Object.values(files), conflicts);
     expect(conflicts).toEqual([]);
   });
-  it('商品名は訳さない（画面のコードで商品名を tx に通していない）', async () => {
+  it('商品名は文の辞書（tx）に通さない（商品名は names.json の pn で出す）', async () => {
     const { readFileSync, readdirSync } = await import('node:fs');
     const dir = new URL('../src/', import.meta.url);
     const files = ['App.tsx', ...readdirSync(new URL('screens/', dir)).map((f) => `screens/${f}`), ...readdirSync(new URL('components/', dir)).map((f) => `components/${f}`)].filter((f) => f.endsWith('.tsx'));
-    const hits = files.filter((f) => /tx\((p|a|x|item|top)\.name\)/.test(readFileSync(new URL(f, dir), 'utf8')));
-    expect(hits).toEqual([]);
+    const src = Object.fromEntries(files.map((f) => [f, readFileSync(new URL(f, dir), 'utf8')]));
+    expect(files.filter((f) => /tx\((p|a|x|item|top)\.name\)/.test(src[f]))).toEqual([]);
+    // お客さんの画面で、商品名を pn を通さずにそのまま出している所が無い（写真の alt・見出し・読み上げ名・一緒に案内）
+    const raw = files.filter((f) => !f.includes('Home') && !f.includes('Wizard')).flatMap((f) => (src[f].match(/[^(]\b(p|a|item|top)\.name\b/g) ?? []).map((m) => `${f}: ${m}`));
+    expect(raw).toEqual([]);
     expect(catalog.products.length).toBe(127);
+  });
+});
+
+describe('英語：商品名', async () => {
+  const en = await loadPack('en');
+  const names = (await import('../src/i18n/en/names.json')).default as Record<string, string>;
+  const withJp = catalog.products.filter((p) => JP.test(p.name) || /[^\x00-\x7f]/.test(p.name));
+  it(`日本語が入る商品名（${withJp.length}点）はすべて英語名がある・英語名に日本語が無い`, () => {
+    expect(withJp.length).toBe(36);
+    expect(withJp.filter((p) => en.pn(p.name) === p.name).map((p) => p.name)).toEqual([]);
+    // 全角かっこ・記号も含めて、英語表示の商品名は ASCII だけ
+    expect(catalog.products.map((p) => en.pn(p.name)).filter((n) => /[^\x00-\x7f]/.test(n))).toEqual([]);
+  });
+  it('日本語の入らない商品名はそのまま（辞書に余計な名前が無い・カタログに無い名前が無い）', () => {
+    const all = new Set(catalog.products.map((p) => p.name));
+    expect(Object.keys(names).filter((k) => !all.has(k))).toEqual([]);
+    expect(Object.keys(names).filter((k) => !/[^\x00-\x7f]/.test(k))).toEqual([]);
+    for (const p of catalog.products) if (!withJp.includes(p)) expect(en.pn(p.name)).toBe(p.name);
+  });
+  it('型番・数字・規格は原文の名前から変えていない（公式英語名で書き方が違うものは理由つきで許す）', () => {
+    // 公式の英語名での書き方：20000mAh → 20K など（同じ容量）。Nano ll → Nano II（公式名の表記。原文は小文字のエル）
+    const ALIAS: Record<string, string> = { '20000mAh': '20K', '10000mAh': '10K', '25000mAh': '25K', ll: 'II' };
+    // 公式の英語名に入っていない語（名前から落ちるだけで、仕様は変えていない）
+    const DROP: Record<string, string[]> = {
+      'Anker Power Bank (10000mAh, Fusion, Built-In USB-C ケーブル)': ['USB-C'],
+      'Anker Nano Power Strip (10-in-1, 70W, クランプ式)': ['Nano', '10-in-1'],
+      'Anker Nano Charging Station (7-in-1, 100W, 巻取り式 USB-Cケーブル)': ['USB-C'],
+      'Anker Charger (140W, 4 Ports) with USB-C & USB-C ケーブル': ['Ports'],
+      'Anker Power Bank (25000mAh, Built-In & 巻取り式USB-Cケーブル)': ['USB-C'],
+    };
+    const toks = (s: string) => s.match(/[A-Za-z0-9][A-Za-z0-9.+\-]*/g) ?? [];
+    const bad = withJp.flatMap((p) => {
+      const e = en.pn(p.name);
+      return toks(p.name).filter((w) => !e.includes(w) && !(ALIAS[w] && e.includes(ALIAS[w])) && !(DROP[p.name] ?? []).includes(w)).map((w) => `${p.name} => ${e}（${w}）`);
+    });
+    expect(bad).toEqual([]);
+  });
+  it('日本語表示の商品名は今のまま', () => {
+    for (const p of catalog.products) expect(JA_PACK.pn(p.name)).toBe(p.name);
+  });
+  it('英語表示の一覧は、英語の商品名でも日本語の商品名でも探せる', () => {
+    const extra = (p: { name: string; short: string }, c?: { name: string }) => `${en.pn(p.name)} ${en.tx(p.short)} ${c ? en.tx(c.name) : ''}`;
+    for (const p of withJp) {
+      expect(filterSort(catalog, { ...LIST_DEFAULT, q: en.pn(p.name) }, extra).some((x) => x.id === p.id), en.pn(p.name)).toBe(true);
+      expect(filterSort(catalog, { ...LIST_DEFAULT, q: p.name }, extra).some((x) => x.id === p.id), p.name).toBe(true);
+    }
+    expect(filterSort(catalog, { ...LIST_DEFAULT, q: 'laminator' }, extra).map((p) => p.id)).toContain('b43');
   });
 });
 

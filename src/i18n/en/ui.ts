@@ -104,6 +104,6 @@ const en: Messages = {
   listFoot: (c, n) => `Prices are from the Anker Japan official store, tax included (checked ${ymd(c)}, ${items(n)}). “from” means the price varies by color or capacity (lowest price shown). Prices and stock can change — please confirm at the register or on the official page.`,
   excluded: (n) => `Products not included in the list or recommendations (${n})`,
   excludedItem: (name, reason) => `${name}: ${reason}`,
-  translatedNote: 'Product descriptions are translated from the Japanese official information. Product names are shown as on the official store.',
+  translatedNote: 'Product descriptions are translated from the Japanese official information. Product names use the official English name where available; otherwise the Japanese part of the official Japanese name is translated.',
 };
 export default en;

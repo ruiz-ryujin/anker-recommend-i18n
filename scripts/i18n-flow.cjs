@@ -9,9 +9,8 @@ const OUT = path.join(APP, 'shots');
 const PORT = 4329;
 const BASE = `http://127.0.0.1:${PORT}/`;
 const JP = /[ぁ-んァ-ヶ一-龠]/;
-// 商品名は訳さない（本人指示）ので、日本語が残っていないかを見る時は商品名と言語ボタンの文字を除く
-const NAMES = JSON.parse(fs.readFileSync(path.join(APP, 'public/data/catalog.json'), 'utf8')).products.map((p) => p.name).sort((a, b) => b.length - a.length);
-const stripNames = (t) => NAMES.reduce((s, n) => s.split(n).join(''), t).replace(/日本語/g, '');
+// 英語表示では商品名も英語（2026-12-12 本人指示で37点＝商品36点＋除外1点を英語名に）。日本語が残っていないかを見る時は、言語ボタンの「日本語」だけ除く
+const stripNames = (t) => t.replace(/日本語/g, '');
 
 // お客さんに見せる画面（両言語で撮る）
 const SCENES = [
@@ -26,6 +25,10 @@ const SCENES = [
   ['list-all', '#/list'],
   ['list-charger-asc', '#/list?cat=charger&sort=asc'],
   ['list-empty', '#/list?cat=speaker&q=100w'],
+  ['list-uvprinter', '#/list?cat=uvprinter'],
+  ['list-tracker', '#/list?cat=tracker'],
+  ['list-battery', '#/list?cat=battery'],
+  ['detail-uvprinter', '#/list/b43?cat=uvprinter'],
   ['item-detail', '#/list/b17?cat=earbuds'],
 ];
 
@@ -58,7 +61,7 @@ const mainText = (page) => page.evaluate(() => (document.querySelector('header')
     ok(await page.evaluate(() => document.documentElement.lang) === 'en', '押すと html lang=en');
     let t = await mainText(page);
     ok(/Why we recommend it/.test(t) && /Our picks: Chargers/.test(t), `結果画面が英語になる`);
-    ok(!JP.test(stripNames(t)), `結果画面に日本語が残らない（商品名を除く）${(stripNames(t).match(/.{0,20}[ぁ-んァ-ヶ一-龠].{0,20}/g) || []).slice(0, 3).join(' | ')}`);
+    ok(!JP.test(stripNames(t)), `結果画面に日本語が残らない（商品名も含む）${(stripNames(t).match(/.{0,20}[ぁ-んァ-ヶ一-龠].{0,20}/g) || []).slice(0, 3).join(' | ')}`);
     await page.getByRole('button', { name: /^Compare \d$/ }).click(); await ready(page);
     t = await mainText(page);
     ok(/Pros/.test(t) && /Specifications/.test(t), '「比べる」へ進んでも英語のまま');
@@ -98,7 +101,7 @@ const mainText = (page) => page.evaluate(() => (document.querySelector('header')
           const txt = await mainText(p);
           if (lang === 'en') {
             const left = stripNames(txt).match(/.{0,15}[ぁ-んァ-ヶ一-龠].{0,15}/g) || [];
-            ok(left.length === 0, `en ${name}: 商品名以外に日本語なし ${left.slice(0, 3).join(' | ')}`);
+            ok(left.length === 0, `en ${name}: 商品名も含め日本語なし ${left.slice(0, 3).join(' | ')}`);
           }
           ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${lang} ${name}: 横にはみ出さない`);
           const small = await p.evaluate(() => [...document.querySelectorAll('button, a, input, select, label:has(input)')]

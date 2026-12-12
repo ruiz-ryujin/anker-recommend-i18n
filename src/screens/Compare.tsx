@@ -20,7 +20,7 @@ export function Compare({ cat, answers, ids, data, onBack, title, after }: {
   /** 商品一覧から開いた時：戻り先・見出し・表の下に足す操作 */
   onBack?: () => void; title?: string; after?: ReactNode;
 }) {
-  const { pack: { t, tx } } = useI18n();
+  const { pack: { t, tx, pn } } = useI18n();
   const items = useMemo(() => ids.map((id) => data.products.find((p) => p.id === id)).filter((p): p is Product => !!p), [ids, data]);
   const best = useMemo(() => bestInRows(items), [items]);
   const sup = useMemo(() => superlatives(items), [items]);
@@ -48,8 +48,8 @@ export function Compare({ cat, answers, ids, data, onBack, title, after }: {
                 <th scope="col" className={s.corner}><span className="visually-hidden">{t.colItem}</span></th>
                 {items.map((p) => (
                   <th scope="col" key={p.id} className={s.head}>
-                    <ProductPhoto src={p.img ?? undefined} alt={p.name} size="fill" priority />
-                    <span className={s.pname}>{p.name}</span>
+                    <ProductPhoto src={p.img ?? undefined} alt={pn(p.name)} size="fill" priority />
+                    <span className={s.pname}>{pn(p.name)}</span>
                     <Price p={p} size="sm" showVariants />
                     {isBest('価格', p.id) && <span className={s.best}><Trophy aria-hidden="true" />{t.cheapest}</span>}
                     <Badges p={p} checked={data.meta.checked} />
